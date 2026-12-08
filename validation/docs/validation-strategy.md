@@ -72,17 +72,46 @@ python3 validation/scripts/validate_migration.py \
   --gha-workflow .github/workflows/<service>-ci.yml \
   --baselines validation/baselines --repo-root .
 
-# Compare artifacts for a single service
+# Compare artifacts for a single service (set WORK and DROP first; see "Inputs for the comparison scripts" below)
 python3 validation/scripts/compare_artifacts.py \
   --baseline validation/baselines/pricing-engine/expected-artifacts.json \
-  --artifacts /path/to/gha/artifacts
+  --artifacts "$DROP"
 
 # Compare test counts
 python3 validation/scripts/compare_test_counts.py \
   --baseline validation/baselines/pricing-engine/test-counts.json \
-  --actual /path/to/gha/test-results.json
+  --actual "$WORK/test-results.json"
 
 # Generate summary report
 python3 validation/scripts/summarize_build_results.py \
   --baselines validation/baselines/
 ```
+
+### Inputs for the comparison scripts
+
+`compare_artifacts.py` and `compare_test_counts.py` don't build or test anything. They read outputs
+you produce first, and both exit 1 when any check fails. Both count every file in the directory they
+read, so start from a new private directory each run:
+
+```bash
+WORK=$(mktemp -d) && DROP="$WORK/drop" && mkdir "$DROP"
+```
+
+- `--artifacts` is a directory of loose build output. Use the migrated workflow's uploaded artifact
+  (`gh run download <run-id> -n <artifact-name> -D "$DROP"`), or publish locally:
+  `dotnet publish services/pricing-engine/src/PricingEngine/PricingEngine.csproj -c Release -o "$DROP"`.
+  Don't use the ADO pipeline's artifact: the baselines describe that build, so it can pass without the
+  migrated workflow producing anything (its `DotNetCoreCLI@2` publish step also zips the output by default).
+- `--actual` is the JSON that `build-tools/scripts/normalize_test_results.py` writes from JUnit XML
+  results (it reads only `*.xml` files in JUnit format). Produce the XML first. For pricing-engine,
+  `dotnet test` produces no JUnit XML as checked in: its built-in `trx` logger output is skipped (0 tests),
+  and the test project doesn't reference a JUnit logger such as `JunitXml.TestLogger`. With that package
+  added, run the tests, then normalize:
+  `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=$WORK/junit/results.xml"`,
+  then `python3 build-tools/scripts/normalize_test_results.py --input-dir "$WORK/junit" --output "$WORK/test-results.json"`.
+
+The pricing-engine baselines describe the legacy ADO build, not the scaffold under `services/pricing-engine/`,
+so the scaffold fails them. A local run fails 3 of 3 artifact checks: 7 files instead of 12, no `.xml`, and
+0.11 MB, outside 5–50 MB. The test-count check fails with 36 tests instead of 187; the pass-rate check passes.
+`summarize_build_results.py` only reports which services have an `expected-artifacts.json`; it doesn't read
+results yet.
