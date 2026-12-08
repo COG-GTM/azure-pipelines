@@ -72,17 +72,40 @@ python3 validation/scripts/validate_migration.py \
   --gha-workflow .github/workflows/<service>-ci.yml \
   --baselines validation/baselines --repo-root .
 
-# Compare artifacts for a single service
+# Compare artifacts for a single service (see "Inputs for the comparison scripts" below)
 python3 validation/scripts/compare_artifacts.py \
   --baseline validation/baselines/pricing-engine/expected-artifacts.json \
-  --artifacts /path/to/gha/artifacts
+  --artifacts /tmp/drop
 
 # Compare test counts
 python3 validation/scripts/compare_test_counts.py \
   --baseline validation/baselines/pricing-engine/test-counts.json \
-  --actual /path/to/gha/test-results.json
+  --actual /tmp/test-results.json
 
 # Generate summary report
 python3 validation/scripts/summarize_build_results.py \
   --baselines validation/baselines/
 ```
+
+### Inputs for the comparison scripts
+
+`compare_artifacts.py` and `compare_test_counts.py` don't build or test anything. They read outputs
+you produce first, and both exit 1 when any check fails.
+
+- `--artifacts` is a directory of build output. Use the migrated workflow's uploaded artifact
+  (`gh run download <run-id> -n <artifact-name> -D /tmp/drop`), or publish locally the way the ADO
+  build template does:
+  `dotnet publish services/pricing-engine/src/PricingEngine/PricingEngine.csproj -c Release -o /tmp/drop`.
+- `--actual` is the JSON that `build-tools/scripts/normalize_test_results.py` writes from JUnit XML
+  results (it reads only `*.xml` files in JUnit format):
+  `python3 build-tools/scripts/normalize_test_results.py --input-dir <junit-xml-dir> --output /tmp/test-results.json`.
+  For pricing-engine, `dotnet test` produces no JUnit XML as checked in: its built-in `trx` logger output
+  is skipped (0 tests), and the test project doesn't reference a JUnit logger such as `JunitXml.TestLogger`.
+  With that package added, `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=/tmp/junit/results.xml"`
+  gives input the script reads.
+
+The pricing-engine baselines describe the legacy ADO build, not the scaffold under `services/pricing-engine/`,
+so the scaffold fails them. A local run fails 3 of 3 artifact checks: 7 files instead of 12, no `.xml`, and
+0.11 MB, outside 5–50 MB. The test-count check fails with 36 tests instead of 187; the pass-rate check passes.
+`summarize_build_results.py` only reports which services have an `expected-artifacts.json`; it doesn't read
+results yet.
