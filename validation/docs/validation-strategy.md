@@ -72,15 +72,15 @@ python3 validation/scripts/validate_migration.py \
   --gha-workflow .github/workflows/<service>-ci.yml \
   --baselines validation/baselines --repo-root .
 
-# Compare artifacts for a single service (see "Inputs for the comparison scripts" below)
+# Compare artifacts for a single service (set WORK and DROP first; see "Inputs for the comparison scripts" below)
 python3 validation/scripts/compare_artifacts.py \
   --baseline validation/baselines/pricing-engine/expected-artifacts.json \
-  --artifacts /tmp/drop
+  --artifacts "$DROP"
 
 # Compare test counts
 python3 validation/scripts/compare_test_counts.py \
   --baseline validation/baselines/pricing-engine/test-counts.json \
-  --actual /tmp/test-results.json
+  --actual "$WORK/test-results.json"
 
 # Generate summary report
 python3 validation/scripts/summarize_build_results.py \
@@ -90,18 +90,24 @@ python3 validation/scripts/summarize_build_results.py \
 ### Inputs for the comparison scripts
 
 `compare_artifacts.py` and `compare_test_counts.py` don't build or test anything. They read outputs
-you produce first, and both exit 1 when any check fails.
+you produce first, and both exit 1 when any check fails. Both count every file in the directory they
+read, so start from a new private directory each run:
 
-- `--artifacts` is a directory of build output. Use the migrated workflow's uploaded artifact
-  (`gh run download <run-id> -n <artifact-name> -D /tmp/drop`), or publish locally the way the ADO
-  build template does:
-  `dotnet publish services/pricing-engine/src/PricingEngine/PricingEngine.csproj -c Release -o /tmp/drop`.
+```bash
+WORK=$(mktemp -d) && DROP="$WORK/drop" && mkdir "$DROP"
+```
+
+- `--artifacts` is a directory of loose build output. Use the migrated workflow's uploaded artifact
+  (`gh run download <run-id> -n <artifact-name> -D "$DROP"`), or publish locally:
+  `dotnet publish services/pricing-engine/src/PricingEngine/PricingEngine.csproj -c Release -o "$DROP"`.
+  The ADO template's `DotNetCoreCLI@2` publish step zips its output by default, so unzip an ADO
+  artifact into `$DROP` rather than pointing the script at the `.zip`.
 - `--actual` is the JSON that `build-tools/scripts/normalize_test_results.py` writes from JUnit XML
   results (it reads only `*.xml` files in JUnit format):
-  `python3 build-tools/scripts/normalize_test_results.py --input-dir <junit-xml-dir> --output /tmp/test-results.json`.
+  `python3 build-tools/scripts/normalize_test_results.py --input-dir "$WORK/junit" --output "$WORK/test-results.json"`.
   For pricing-engine, `dotnet test` produces no JUnit XML as checked in: its built-in `trx` logger output
   is skipped (0 tests), and the test project doesn't reference a JUnit logger such as `JunitXml.TestLogger`.
-  With that package added, `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=/tmp/junit/results.xml"`
+  With that package added, `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=$WORK/junit/results.xml"`
   gives input the script reads.
 
 The pricing-engine baselines describe the legacy ADO build, not the scaffold under `services/pricing-engine/`,
