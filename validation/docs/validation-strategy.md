@@ -100,15 +100,15 @@ WORK=$(mktemp -d) && DROP="$WORK/drop" && mkdir "$DROP"
 - `--artifacts` is a directory of loose build output. Use the migrated workflow's uploaded artifact
   (`gh run download <run-id> -n <artifact-name> -D "$DROP"`), or publish locally:
   `dotnet publish services/pricing-engine/src/PricingEngine/PricingEngine.csproj -c Release -o "$DROP"`.
-  The ADO template's `DotNetCoreCLI@2` publish step zips its output by default, so unzip an ADO
-  artifact into `$DROP` rather than pointing the script at the `.zip`.
+  Don't use the ADO pipeline's artifact: the baselines describe that build, so it can pass without the
+  migrated workflow producing anything (its `DotNetCoreCLI@2` publish step also zips the output by default).
 - `--actual` is the JSON that `build-tools/scripts/normalize_test_results.py` writes from JUnit XML
-  results (it reads only `*.xml` files in JUnit format):
-  `python3 build-tools/scripts/normalize_test_results.py --input-dir "$WORK/junit" --output "$WORK/test-results.json"`.
-  For pricing-engine, `dotnet test` produces no JUnit XML as checked in: its built-in `trx` logger output
-  is skipped (0 tests), and the test project doesn't reference a JUnit logger such as `JunitXml.TestLogger`.
-  With that package added, `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=$WORK/junit/results.xml"`
-  gives input the script reads.
+  results (it reads only `*.xml` files in JUnit format). Produce the XML first. For pricing-engine,
+  `dotnet test` produces no JUnit XML as checked in: its built-in `trx` logger output is skipped (0 tests),
+  and the test project doesn't reference a JUnit logger such as `JunitXml.TestLogger`. With that package
+  added, run the tests, then normalize:
+  `dotnet test services/pricing-engine/PricingEngine.sln -c Release --logger "junit;LogFilePath=$WORK/junit/results.xml"`,
+  then `python3 build-tools/scripts/normalize_test_results.py --input-dir "$WORK/junit" --output "$WORK/test-results.json"`.
 
 The pricing-engine baselines describe the legacy ADO build, not the scaffold under `services/pricing-engine/`,
 so the scaffold fails them. A local run fails 3 of 3 artifact checks: 7 files instead of 12, no `.xml`, and
