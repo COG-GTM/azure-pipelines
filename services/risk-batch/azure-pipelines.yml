@@ -18,14 +18,15 @@ pool:
 
 variables:
   artifactName: 'risk-batch-dist'
-  templates_branch: 'staging/preprod'
+  templates_branch: 'fix/risk-batch-ci-service-subdir'
+  serviceDir: '$(Build.SourcesDirectory)/services/risk-batch'
 
 resources:
   repositories:
     - repository: templates
       type: git
       name: shared-ci-platform
-      ref: staging/preprod
+      ref: fix/risk-batch-ci-service-subdir
 
 stages:
   - stage: Build
@@ -36,18 +37,17 @@ stages:
           - template: templates/build/build-python.yml@templates
             parameters:
               pythonVersion: '3.11'
-              requirementsFile: 'services/risk-batch/requirements.txt'
+              requirementsFile: 'requirements.txt'
               artifactName: $(artifactName)
+              workingDirectory: $(serviceDir)
 
           - template: templates/test/run-tests.yml@templates
             parameters:
               testFramework: 'pytest'
+              workingDirectory: $(serviceDir)
 
-  - stage: Release
-    displayName: 'Deploy to dev'
-    dependsOn: Build
-    jobs:
-      - template: templates/release/release-standard.yml@templates
-        parameters:
-          environment: 'dev'
-          artifactName: $(artifactName)
+  # release-standard.yml is a stages template: it defines the Deploy_<env> stage itself.
+  - template: templates/release/release-standard.yml@templates
+    parameters:
+      environment: 'dev'
+      artifactName: $(artifactName)
