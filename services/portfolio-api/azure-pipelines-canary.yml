@@ -31,19 +31,19 @@ resources:
     - repository: templates_main
       type: git
       name: shared-ci-platform
-      ref: main
+      ref: fix/portfolio-api-canary-pom-path-main
     - repository: templates_master
       type: git
       name: shared-ci-platform
-      ref: master
+      ref: fix/portfolio-api-canary-pom-path-master
     - repository: templates_preprod
       type: git
       name: shared-ci-platform
-      ref: staging/preprod
+      ref: fix/portfolio-api-canary-pom-path-preprod
     - repository: templates_hardened
       type: git
       name: shared-ci-platform
-      ref: staging/release-hardening
+      ref: fix/portfolio-api-canary-pom-path-hardening
 
 stages:
   - stage: Build
@@ -57,21 +57,25 @@ stages:
               parameters:
                 jdkVersion: '17'
                 artifactName: $(artifactName)
+                projectDirectory: 'services/portfolio-api'
 
           - ${{ if eq(parameters.templateBranch, 'master') }}:
             - template: templates/build/build-java.yml@templates_master
               parameters:
                 jdkVersion: '17'
                 artifactName: $(artifactName)
+                projectDirectory: 'services/portfolio-api'
 
           - ${{ if eq(parameters.templateBranch, 'staging/preprod') }}:
             - template: templates/build/build-java.yml@templates_preprod
               parameters:
                 jdkVersion: '17'
                 artifactName: $(artifactName)
+                projectDirectory: 'services/portfolio-api'
 
           - ${{ if eq(parameters.templateBranch, 'staging/release-hardening') }}:
             - template: templates/build/build-java.yml@templates_hardened
               parameters:
                 jdkVersion: '17'
                 artifactName: $(artifactName)
+                projectDirectory: 'services/portfolio-api'
