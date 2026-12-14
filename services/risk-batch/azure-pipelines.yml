@@ -46,7 +46,7 @@ stages:
               testFramework: 'pytest'
               workingDirectory: $(serviceDir)
 
-  # release-standard.yml is a stages template: it defines the Deploy_<env> stage itself.
+  # release-standard.yml defines the Deploy_<env> stage itself, so it is included at stage level.
   - template: templates/release/release-standard.yml@templates
     parameters:
       environment: 'dev'
