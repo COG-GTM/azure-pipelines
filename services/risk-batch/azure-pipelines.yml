@@ -50,4 +50,4 @@ stages:
   - template: templates/release/release-standard.yml@templates
     parameters:
       environment: 'dev'
-      artifactName: risk-batch-dist
+      artifactName: ${{ variables.artifactName }}
