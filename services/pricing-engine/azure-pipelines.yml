@@ -1,6 +1,6 @@
 # pricing-engine CI pipeline
 # Stack: .NET 8
-# Template source: central (main)
+# Template source: central (fix/pricing-engine-ci-dotnet-restore)
 # Owner: unknown
 
 trigger:
@@ -30,7 +30,7 @@ resources:
     - repository: templates
       type: git
       name: shared-ci-platform
-      ref: main
+      ref: refs/heads/fix/pricing-engine-ci-dotnet-restore
 
 stages:
   - stage: Build
