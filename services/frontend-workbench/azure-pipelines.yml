@@ -25,7 +25,8 @@ resources:
     - repository: templates
       type: git
       name: shared-ci-platform
-      ref: team/frontend-custom
+      # Temporary: points at the fix branch until it is merged into team/frontend-custom.
+      ref: fix/frontend-workbench-ci-workdir-healthcheck
 
 stages:
   - stage: Build
@@ -39,22 +40,19 @@ stages:
               framework: 'react'
               enableSSR: true
               artifactName: $(artifactName)
+              workingDirectory: $(System.DefaultWorkingDirectory)/services/frontend-workbench
 
-  - stage: Deploy_Dev
-    displayName: 'Deploy to dev'
-    dependsOn: Build
-    jobs:
-      - template: alt-templates/frontend/frontend-deploy.yml@templates
-        parameters:
-          environment: 'dev'
-          artifactName: $(artifactName)
+  # frontend-deploy.yml is a stages template, so it is included at stage level.
+  # No public health endpoint exists for dev/staging yet; set healthCheckUrl once one does.
+  - template: alt-templates/frontend/frontend-deploy.yml@templates
+    parameters:
+      environment: 'dev'
+      artifactName: $(artifactName)
+      healthCheckUrl: ''
 
-  - stage: Deploy_Staging
-    displayName: 'Deploy to staging'
-    dependsOn: Deploy_Dev
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-    jobs:
-      - template: alt-templates/frontend/frontend-deploy.yml@templates
-        parameters:
-          environment: 'staging'
-          artifactName: $(artifactName)
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - template: alt-templates/frontend/frontend-deploy.yml@templates
+      parameters:
+        environment: 'staging'
+        artifactName: $(artifactName)
+        healthCheckUrl: ''
