@@ -23,7 +23,7 @@ resources:
     - repository: templates
       type: git
       name: shared-ci-platform
-      ref: master
+      ref: fix/portfolio-api-ci-project-dir
 
 stages:
   - stage: Build
@@ -35,6 +35,7 @@ stages:
             parameters:
               jdkVersion: '17'
               mavenGoal: 'package'
+              workingDirectory: 'services/portfolio-api'
               artifactName: $(artifactName)
 
   # release-standard.yml is a stages template: it defines its own
