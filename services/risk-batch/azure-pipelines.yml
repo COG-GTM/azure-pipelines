@@ -1,9 +1,10 @@
 # risk-batch CI pipeline
 # Stack: Python 3.11
-# Template source: central (staging/preprod branch)
+# Template source: central (fix/risk-batch-ci-service-subdir, cut from staging/preprod)
 # Owner: team-quant
-# NOTE: This pipeline uses the staging/preprod template branch because
-#       team-quant added retry logic to the python build template there.
+# NOTE: staging/preprod carries team-quant's retry logic for the python build template.
+#       fix/risk-batch-ci-service-subdir adds workingDirectory support and release fixes
+#       on top of it; switch back once those are merged into staging/preprod.
 
 trigger:
   branches:

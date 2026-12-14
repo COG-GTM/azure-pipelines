@@ -58,7 +58,7 @@ See [docs/branch-usage-notes.md](docs/branch-usage-notes.md) for details.
 |---------|-------|-----------------|
 | pricing-engine | .NET | central templates |
 | portfolio-api | Java/Maven | central templates (master) |
-| risk-batch | Python | central templates (staging/preprod) |
+| risk-batch | Python | central templates (fix/risk-batch-ci-service-subdir, from staging/preprod) |
 | market-sim | Rust | custom (inline) |
 | ops-control-plane | Go | custom (inline) |
 | frontend-workbench | Node/React | alt-templates (team/frontend-custom) |
