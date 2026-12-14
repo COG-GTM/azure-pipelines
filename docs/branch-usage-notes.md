@@ -14,6 +14,9 @@ quickly enough.
 - **Consumers**: pricing-engine, risk-batch (indirectly)
 - **Status**: Actively maintained
 - **Owner**: shared-ci-platform team
+- **Notes**: pricing-engine temporarily pins `fix/pricing-engine-ci-dotnet-restore`
+  (main + `dotnet restore`, `PublishPipelineArtifact@1`, `checkout: self` in
+  `release-standard.yml`) until those changes land on main
 
 ### master
 - **Purpose**: Legacy default branch
