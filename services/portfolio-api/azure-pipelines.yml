@@ -1,6 +1,7 @@
 # portfolio-api CI pipeline
 # Stack: Java 17 / Maven
-# Template source: central (master — legacy ref)
+# Template source: central (fix/portfolio-api-ci-project-dir until the
+# build-java/release-standard fixes land on master, then back to master)
 # Owner: team-quant
 
 trigger:
@@ -38,8 +39,8 @@ stages:
               workingDirectory: 'services/portfolio-api'
               artifactName: $(artifactName)
 
-  # release-standard.yml is a stages template: it defines its own
-  # Deploy_<environment> stage, so it is included at the stages level.
+  # release-standard.yml defines its own Deploy_<environment> stage,
+  # so it is included at the stages level.
   - template: templates/release/release-standard.yml@templates
     parameters:
       environment: 'staging'
